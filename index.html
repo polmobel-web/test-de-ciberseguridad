@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberShield - Test de Ciberseguridad</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1525;
+    --bg3: #151c30;
+    --surface: #1a2235;
+    --surface2: #1e2840;
+    --border: rgba(100,200,255,0.12);
+    --border2: rgba(100,200,255,0.2);
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --danger: #ef4444;
+    --text: #e8edf8;
+    --text2: #8b9dc3;
+    --text3: #4a5a7a;
+    --glow: 0 0 20px rgba(0,212,255,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Animated background */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .bg-glow {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124,58,237,0.12), transparent),
+                radial-gradient(ellipse 50% 40% at 80% 80%, rgba(0,212,255,0.06), transparent);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--accent2); border-radius: 2px; }
+
+  /* Header */
+  .header {
+    position: relative; z-index: 10;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,26,0.9);
+    backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 18px; font-weight: 700; letter-spacing: -0.5px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo span { color: var(--accent); }
+  .user-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px;
+    font-size: 13px; cursor: pointer; transition: all .2s;
+  }
+  .user-badge:hover { border-color: var(--border2); }
+  .role-badge {
+    background: rgba(0,212,255,0.15); color: var(--accent);
+    border-radius: 10px; padding: 2px 8px; font-size: 11px; font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Main */
+  .main { position: relative; z-index: 1; flex: 1; padding: 24px; max-width: 900px; margin: 0 auto; width: 100%; }
+
+  /* Screens */
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ── LOGIN ── */
+  .login-wrap { min-height: calc(100vh - 65px); display: flex; align-items: center; justify-content: center; }
+  .login-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 40px; width: 100%; max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4), var(--glow);
+  }
+  .login-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .login-sub { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .field input, .field select {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 14px; color: var(--text);
+    font-family: inherit; font-size: 14px; transition: border-color .2s;
+    outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); }
+  .field select option { background: var(--bg3); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border-radius: 10px; font-family: inherit;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s;
+    border: none; text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: #000; width: 100%; margin-top: 8px;
+  }
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,255,0.3); }
+  .demo-accounts { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .demo-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .demo-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .demo-chip {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 10px; font-size: 12px;
+    cursor: pointer; transition: all .2s; color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .demo-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── DASHBOARD ── */
+  .dash-header { margin-bottom: 28px; }
+  .dash-title { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .dash-sub { color: var(--text2); font-size: 14px; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; transition: all .2s;
+  }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--glow); }
+  .stat-icon { font-size: 22px; margin-bottom: 8px; }
+  .stat-val { font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-label { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .stat-card.accent .stat-val { color: var(--accent); }
+  .stat-card.green .stat-val { color: var(--accent3); }
+  .stat-card.purple .stat-val { color: #a78bfa; }
+  .stat-card.amber .stat-val { color: var(--accent4); }
+
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; }
+  .categories-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .cat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; cursor: pointer; transition: all .2s;
+    position: relative; overflow: hidden;
+  }
+  .cat-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(0,212,255,0.04));
+    opacity: 0; transition: opacity .2s;
+  }
+  .cat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .cat-card:hover::before { opacity: 1; }
+  .cat-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .cat-count { font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+  .cat-bar { height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .cat-fill { height: 100%; border-radius: 2px; transition: width .5s ease; }
+  .cat-score { font-size: 11px; color: var(--text3); margin-top: 5px; font-family: 'JetBrains Mono', monospace; }
+
+  .actions-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-outline {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text2); padding: 10px 20px; border-radius: 10px;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-start {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: #fff; border: none;
+  }
+  .btn-start:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,58,237,0.4); }
+
+  /* ── EXAM SETUP ── */
+  .setup-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px; max-width: 600px; margin: 0 auto;
+  }
+  .setup-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .setup-sub { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+  .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media(max-width:500px) { .setup-grid { grid-template-columns: 1fr; } }
+
+  .diff-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .diff-chip {
+    flex: 1; padding: 9px; border-radius: 9px; text-align: center;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg3);
+    color: var(--text2); transition: all .2s;
+  }
+  .diff-chip.active { background: rgba(0,212,255,0.12); border-color: var(--accent); color: var(--accent); }
+  .diff-chip.active.med { background: rgba(245,158,11,0.12); border-color: var(--accent4); color: var(--accent4); }
+  .diff-chip.active.hard { background: rgba(239,68,68,0.12); border-color: var(--danger); color: var(--danger); }
+
+  /* ── EXAM ── */
+  .exam-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; padding: 14px 18px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .exam-meta { display: flex; align-items: center; gap: 16px; }
+  .exam-q { font-size: 13px; color: var(--text2); }
+  .exam-q strong { color: var(--text); }
+  .timer {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px; font-weight: 600;
+  }
+  .timer.warning { color: var(--accent4); }
+  .timer.danger { color: var(--danger); animation: pulse .5s ease infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .5; } }
+
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 2px; transition: width .4s ease; }
+  .progress-text { font-size: 11px; color: var(--text3); margin-top: 4px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+  .q-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 28px; margin-bottom: 16px;
+  }
+  .q-meta { display: flex; gap: 8px; margin-bottom: 14px; }
+  .q-tag {
+    font-size: 11px; font-weight: 600; padding: 3px 9px;
+    border-radius: 20px; font-family: 'JetBrains Mono', monospace;
+  }
+  .tag-cat { background: rgba(124,58,237,0.15); color: #a78bfa; }
+  .tag-diff.easy { background: rgba(16,185,129,0.15); color: var(--accent3); }
+  .tag-diff.medium { background: rgba(245,158,11,0.15); color: var(--accent4); }
+  .tag-diff.hard { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .q-text { font-size: 17px; font-weight: 500; line-height: 1.5; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px;
+    cursor: pointer; transition: all .2s; position: relative;
+  }
+  .option:hover:not(.disabled) { border-color: var(--border2); background: var(--surface2); }
+  .option.selected { border-color: var(--accent2); background: rgba(124,58,237,0.1); }
+  .option.correct { border-color: var(--accent3); background: rgba(16,185,129,0.1); }
+  .option.wrong { border-color: var(--danger); background: rgba(239,68,68,0.1); }
+  .option.disabled { cursor: default; }
+  .opt-letter {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+    background: var(--bg); border: 1px solid var(--border);
+    transition: all .2s;
+  }
+  .option.selected .opt-letter { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .option.correct .opt-letter { background: var(--accent3); border-color: var(--accent3); color: #fff; }
+  .option.wrong .opt-letter { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .opt-text { font-size: 14px; flex: 1; }
+
+  .feedback-box {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+    font-size: 13px; line-height: 1.6; color: var(--text2);
+    animation: fadeIn .3s ease;
+  }
+  .feedback-box.correct { border-color: rgba(16,185,129,0.3); }
+  .feedback-box.wrong { border-color: rgba(239,68,68,0.3); }
+  .feedback-label { font-weight: 700; margin-bottom: 4px; font-size: 14px; }
+  .feedback-label.correct { color: var(--accent3); }
+  .feedback-label.wrong { color: var(--danger); }
+
+  .exam-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* ── RESULTS ── */
+  .results-header { text-align: center; padding: 32px 0 24px; }
+  .score-circle {
+    width: 130px; height: 130px; border-radius: 50%;
+    border: 4px solid var(--accent);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    background: rgba(0,212,255,0.05);
+    box-shadow: 0 0 30px rgba(0,212,255,0.2);
+  }
+  .score-pct { font-size: 32px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+  .score-lbl { font-size: 11px; color: var(--text2); }
+  .results-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .results-sub { color: var(--text2); font-size: 14px; }
+
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 10px; margin: 20px 0 24px; }
+  .res-stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; text-align: center;
+  }
+  .res-val { font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .res-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  .review-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+  .review-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; font-size: 13px;
+  }
+  .review-item.correct { border-left: 3px solid var(--accent3); }
+  .review-item.wrong { border-left: 3px solid var(--danger); }
+  .review-q { font-weight: 500; margin-bottom: 6px; color: var(--text); }
+  .review-ans { color: var(--text2); display: flex; flex-direction: column; gap: 2px; }
+  .review-correct { color: var(--accent3); }
+  .review-wrong { color: var(--danger); }
+
+  /* ── RANKING ── */
+  .rank-list { display: flex; flex-direction: column; gap: 8px; }
+  .rank-item {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px;
+  }
+  .rank-pos { width: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--text3); text-align: center; }
+  .rank-pos.gold { color: #f59e0b; }
+  .rank-pos.silver { color: #94a3b8; }
+  .rank-pos.bronze { color: #b45309; }
+  .rank-name { flex: 1; font-weight: 500; }
+  .rank-role { font-size: 11px; color: var(--text3); }
+  .rank-score { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--accent); }
+  .rank-badge { font-size: 11px; background: rgba(0,212,255,0.1); color: var(--accent); padding: 2px 8px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; }
+
+  /* admin-only */
+  .admin-panel {
+    background: rgba(124,58,237,0.06); border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 14px; padding: 20px; margin-bottom: 20px;
+  }
+  .admin-title { font-size: 13px; font-weight: 600; color: #a78bfa; margin-bottom: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .admin-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .admin-stat { text-align: center; }
+  .admin-stat-val { font-size: 20px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: #a78bfa; }
+  .admin-stat-lbl { font-size: 11px; color: var(--text3); }
+
+  /* nav tabs */
+  .nav-tabs { display: flex; gap: 4px; margin-bottom: 24px; overflow-x: auto; }
+  .nav-tab {
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; font-family: inherit;
+    background: transparent; color: var(--text2); transition: all .2s; white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface); }
+  .nav-tab.active { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🛡</div>
+      Cyber<span>Shield</span>
+    </div>
+    <div class="user-badge" id="userBadge" onclick="logout()" style="display:none">
+      <span id="userName">—</span>
+      <span class="role-badge" id="userRole">—</span>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ══ LOGIN ══ -->
+    <div class="screen active" id="screen-login">
+      <div class="login-wrap">
+        <div class="login-card">
+          <div class="login-title">🔐 Acceso Seguro</div>
+          <div class="login-sub">Plataforma de evaluación en ciberseguridad</div>
+          <div class="field">
+            <label>Usuario</label>
+            <input type="text" id="loginUser" placeholder="usuario@empresa.com">
+          </div>
+          <div class="field">
+            <label>Contraseña</label>
+            <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+          </div>
+          <div class="field">
+            <label>Rol</label>
+            <select id="loginRole">
+              <option value="estudiante">Estudiante</option>
+              <option value="evaluador">Evaluador</option>
+              <option value="admin">Administrador</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="doLogin()">Iniciar sesión →</button>
+          <div class="demo-accounts">
+            <div class="demo-title">Acceso rápido demo</div>
+            <div class="demo-row">
+              <div class="demo-chip" onclick="quickLogin('admin@cybershield.io','admin')">admin</div>
+              <div class="demo-chip" onclick="quickLogin('eval@cybershield.io','evaluador')">evaluador</div>
+              <div class="demo-chip" onclick="quickLogin('ana@empresa.com','estudiante')">estudiante</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="screen" id="screen-dashboard">
+      <div class="dash-header">
+        <div class="dash-title" id="dashGreet">Bienvenido/a</div>
+        <div class="dash-sub">Panel de control · CyberShield Academy</div>
+      </div>
+
+      <!-- Admin panel -->
+      <div class="admin-panel" id="adminPanel" style="display:none">
+        <div class="admin-title">⚙ Panel de Administración</div>
+        <div class="admin-stats">
+          <div class="admin-stat"><div class="admin-stat-val">47</div><div class="admin-stat-lbl">Preguntas totales</div></div>
+          <div class="admin-stat"><div class="admin-stat-val">12</div><div class="admin-stat-lbl">Usuarios activos</div></div>
+          <div class="admin-stat"><div class="admin-stat-val">89</div><div class="admin-stat-lbl">Exámenes hoy</div></div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card accent"><div class="stat-icon">📊</div><div class="stat-val" id="statScore">—</div><div class="stat-label">Puntuación media</div></div>
+        <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-val" id="statTests">0</div><div class="stat-label">Tests completados</div></div>
+        <div class="stat-card purple"><div class="stat-icon">🎯</div><div class="stat-val" id="statBest">—</div><div class="stat-label">Mejor resultado</div></div>
+        <div class="stat-card amber"><div class="stat-icon">⚡</div><div class="stat-val" id="statStreak">0</div><div class="stat-label">Racha correctas</div></div>
+      </div>
+
+      <div class="section-title">Progreso por categoría</div>
+      <div class="categories-grid" id="catGrid"></div>
+
+      <div class="section-title">Acciones</div>
+      <div class="actions-row">
+        <button class="btn btn-start btn-outline" onclick="showScreen('screen-setup')">🚀 Nuevo test</button>
+        <button class="btn btn-outline" onclick="showScreen('screen-ranking')">🏆 Ranking</button>
+        <button class="btn btn-outline" onclick="showScreen('screen-history')">📈 Historial</button>
+      </div>
+    </div>
+
+    <!-- ══ EXAM SETUP ══ -->
+    <div class="screen" id="screen-setup">
+      <div class="setup-card">
+        <div class="setup-title">⚙ Configurar Examen</div>
+        <div class="setup-sub">Personaliza el test según tu nivel y área de interés</div>
+
+        <div class="field">
+          <label>Categoría</label>
+          <select id="setupCat">
+            <option value="all">Todas las categorías</option>
+            <option value="Malware">Malware</option>
+            <option value="Phishing">Phishing</option>
+            <option value="Redes">Redes</option>
+            <option value="Criptografía">Criptografía</option>
+            <option value="Seguridad Web">Seguridad Web</option>
+            <option value="DDoS">DDoS</option>
+            <option value="Forense">Forense Digital</option>
+          </select>
+        </div>
+
+        <div class="field"><label>Dificultad</label></div>
+        <div class="diff-row">
+          <div class="diff-chip active" id="dEasy" onclick="setDiff('easy')">🟢 Básico</div>
+          <div class="diff-chip med" id="dMed" onclick="setDiff('medium')">🟡 Medio</div>
+          <div class="diff-chip hard" id="dHard" onclick="setDiff('hard')">🔴 Avanzado</div>
+          <div class="diff-chip" id="dAll" onclick="setDiff('all')">🎲 Mixto</div>
+        </div>
+
+        <div class="setup-grid">
+          <div class="field">
+            <label>N.° de preguntas</label>
+            <select id="setupCount">
+              <option value="5">5 preguntas</option>
+              <option value="10" selected>10 preguntas</option>
+              <option value="15">15 preguntas</option>
+              <option value="20">20 preguntas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tiempo por pregunta</label>
+            <select id="setupTime">
+              <option value="30">30 segundos</option>
+              <option value="60" selected>60 segundos</option>
+              <option value="90">90 segundos</option>
+              <option value="0">Sin límite</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button class="btn btn-outline" onclick="showScreen('screen-dashboard')">← Volver</button>
+          <button class="btn btn-start btn-outline" onclick="startExam()">Comenzar examen 🚀</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ EXAM ══ -->
+    <div class="screen" id="screen-exam">
+      <div class="exam-header">
+        <div class="exam-meta">
+          <div class="exam-q">Pregunta <strong id="examQNum">1</strong> de <strong id="examQTotal">10</strong></div>
+          <div class="q-tag tag-cat" id="examCat">—</div>
+        </div>
+        <div class="timer" id="timerEl">⏱ 60s</div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div class="progress-text" id="progressText">0 / 10</div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-meta">
+          <span class="q-tag tag-cat" id="qCatTag">—</span>
+          <span class="q-tag tag-diff easy" id="qDiffTag">—</span>
+        </div>
+        <div class="q-text" id="qText">Cargando pregunta...</div>
+      </div>
+
+      <div class="options" id="optionsList"></div>
+
+      <div id="feedbackBox" style="margin:12px 0 16px; display:none"></div>
+
+      <div class="exam-actions">
+        <button class="btn btn-outline" id="btnNext" onclick="nextQuestion()" style="display:none">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- ══ RESULTS ══ -->
+    <div class="screen" id="screen-results">
+      <div class="results-header">
+        <div class="score-circle">
+          <div class="score-pct" id="resPct">0%</div>
+          <div class="score-lbl">puntuación</div>
+        </div>
+        <div class="results-title" id="resTitle">Resultado</div>
+        <div class="results-sub" id="resSub">—</div>
+      </div>
+      <div class="results-grid">
+        <div class="res-stat"><div class="res-val" id="resCorrect" style="color:var(--accent3)">0</div><div class="res-lbl">Correctas</div></div>
+        <div class="res-stat"><div class="res-val" id="resWrong" style="color:var(--danger)">0</div><div class="res-lbl">Incorrectas</div></div>
+        <div class="res-stat"><div class="res-val" id="resTime" style="color:var(--accent4)">—</div><div class="res-lbl">Tiempo medio</div></div>
+        <div class="res-stat"><div class="res-val" id="resRank" style="color:#a78bfa">—</div><div class="res-lbl">Posición global</div></div>
+      </div>
+      <div class="section-title">Revisión de respuestas</div>
+      <div class="review-list" id="reviewList"></div>
+      <div class="actions-row">
+        <button class="btn btn-outline" onclick="showScreen('screen-dashboard')">← Dashboard</button>
+        <button class="btn btn-start btn-outline" onclick="showScreen('screen-setup')">🔄 Repetir</button>
+      </div>
+    </div>
+
+    <!-- ══ RANKING ══ -->
+    <div class="screen" id="screen-ranking">
+      <div class="dash-header">
+        <div class="dash-title">🏆 Ranking Global</div>
+        <div class="dash-sub">Clasificación de todos los participantes</div>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showRank('global',this)">Global</button>
+        <button class="nav-tab" onclick="showRank('Redes',this)">Redes</button>
+        <button class="nav-tab" onclick="showRank('Criptografía',this)">Criptografía</button>
+        <button class="nav-tab" onclick="showRank('Malware',this)">Malware</button>
+        <button class="nav-tab" onclick="showRank('Phishing',this)">Phishing</button>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+      <div style="margin-top:16px"><button class="btn btn-outline" onclick="showScreen('screen-dashboard')">← Dashboard</button></div>
+    </div>
+
+    <!-- ══ HISTORY ══ -->
+    <div class="screen" id="screen-history">
+      <div class="dash-header">
+        <div class="dash-title">📈 Historial de Exámenes</div>
+        <div class="dash-sub">Evolución de tu rendimiento</div>
+      </div>
+      <div class="review-list" id="historyList"></div>
+      <div style="margin-top:8px"><button class="btn btn-outline" onclick="showScreen('screen-dashboard')">← Dashboard</button></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ══════════════════════════
+//  BANCO DE PREGUNTAS
+// ══════════════════════════
+const QUESTIONS = [
+  {id:1, cat:'Phishing', diff:'easy', q:'¿Qué tipo de ataque consiste en engañar a usuarios para que revelen información confidencial?', opts:['DDoS','Phishing','Spoofing','Sniffing'], ans:1, fb:'El Phishing ("pesca") usa mensajes fraudulentos que imitan fuentes legítimas para robar credenciales, datos bancarios u otra información sensible.'},
+  {id:2, cat:'Redes', diff:'easy', q:'¿Qué puerto se utiliza por defecto para conexiones HTTPS?', opts:['80','443','22','8080'], ans:1, fb:'El puerto 443 está reservado para HTTPS (HTTP sobre TLS/SSL). El puerto 80 es para HTTP sin cifrar.'},
+  {id:3, cat:'Malware', diff:'easy', q:'¿Qué tipo de malware cifra los archivos del usuario y exige un pago para recuperarlos?', opts:['Spyware','Adware','Ransomware','Worm'], ans:2, fb:'El Ransomware ("software de rescate") cifra archivos o bloquea sistemas, exigiendo un rescate —usualmente en criptomonedas— para restaurar el acceso.'},
+  {id:4, cat:'Redes', diff:'easy', q:'¿Cuál es la función principal de un firewall?', opts:['Acelerar la red','Filtrar tráfico de red','Asignar IPs','Comprimir datos'], ans:1, fb:'Un firewall monitorea y controla el tráfico de red entrante y saliente basándose en reglas de seguridad predefinidas, actuando como barrera entre redes.'},
+  {id:5, cat:'Criptografía', diff:'easy', q:'¿Qué significa la sigla "SSL"?', opts:['Secure System Layer','Secure Sockets Layer','Safe Server Link','System Security Layer'], ans:1, fb:'SSL (Secure Sockets Layer) es un protocolo de seguridad que proporciona privacidad e integridad a las comunicaciones por Internet. Actualmente está reemplazado por TLS.'},
+  {id:6, cat:'Seguridad Web', diff:'easy', q:'¿Qué ataque permite a un atacante ejecutar scripts maliciosos en el navegador de una víctima?', opts:['SQL Injection','XSS (Cross-Site Scripting)','CSRF','Path Traversal'], ans:1, fb:'El XSS inyecta código malicioso (generalmente JavaScript) en páginas web vistas por otras personas, pudiendo robar cookies de sesión, redirigir usuarios o modificar el contenido de la página.'},
+  {id:7, cat:'DDoS', diff:'easy', q:'¿Qué significa DDoS?', opts:['Data Destruction of Systems','Distributed Denial of Service','Digital Data over Systems','Dynamic Domain over SSL'], ans:1, fb:'DDoS (Distributed Denial of Service) es un ataque que inunda un servidor con tráfico desde múltiples fuentes distribuidas, haciéndolo inaccesible para usuarios legítimos.'},
+  {id:8, cat:'Redes', diff:'medium', q:'¿Qué protocolo se utiliza para traducir nombres de dominio a direcciones IP?', opts:['DHCP','FTP','DNS','SMTP'], ans:2, fb:'El DNS (Domain Name System) actúa como la "agenda telefónica de Internet", traduciendo nombres legibles como google.com en direcciones IP numéricas.'},
+  {id:9, cat:'Criptografía', diff:'medium', q:'¿Cuál de los siguientes es un algoritmo de hash criptográfico?', opts:['AES-256','RSA-2048','SHA-256','3DES'], ans:2, fb:'SHA-256 (Secure Hash Algorithm 256-bit) genera un hash de longitud fija. A diferencia de AES/RSA, los hashes son unidireccionales: no pueden revertirse al valor original.'},
+  {id:10, cat:'Seguridad Web', diff:'medium', q:'¿Qué encabezado HTTP ayuda a prevenir ataques de clickjacking?', opts:['Content-Security-Policy','X-Frame-Options','HSTS','X-XSS-Protection'], ans:1, fb:'X-Frame-Options impide que una página sea cargada dentro de un <iframe>, previniendo ataques de clickjacking donde el usuario cree hacer clic en algo legítimo.'},
+  {id:11, cat:'Malware', diff:'medium', q:'¿Qué característica distingue a un "worm" (gusano) de un virus tradicional?', opts:['Cifra archivos','Se propaga sin intervención del usuario','Necesita archivo huésped','Solo ataca sistemas Linux'], ans:1, fb:'Un gusano se autorreplica y propaga automáticamente a través de redes sin necesidad de que el usuario ejecute nada, aprovechando vulnerabilidades del sistema operativo o aplicaciones.'},
+  {id:12, cat:'Phishing', diff:'medium', q:'¿Qué técnica de phishing se enfoca específicamente en altos directivos de una empresa?', opts:['Spear Phishing','Vishing','Whaling','Smishing'], ans:2, fb:'El Whaling ("caza de ballenas") es spear phishing dirigido a ejecutivos de alto nivel (CEO, CFO). Al tener acceso a datos críticos, son objetivos de alto valor.'},
+  {id:13, cat:'Redes', diff:'medium', q:'¿Qué tipo de ataque busca redirigir el tráfico de red interceptando comunicaciones entre dos partes?', opts:['DoS','Man-in-the-Middle','Brute Force','SQL Injection'], ans:1, fb:'Un ataque Man-in-the-Middle (MitM) ocurre cuando el atacante se posiciona secretamente entre dos partes que se comunican, pudiendo leer, modificar o inyectar mensajes.'},
+  {id:14, cat:'Criptografía', diff:'hard', q:'En el cifrado asimétrico RSA, ¿qué clave se usa para cifrar datos que solo el receptor puede descifrar?', opts:['Clave privada del emisor','Clave pública del receptor','Clave simétrica compartida','Clave privada del receptor'], ans:1, fb:'En RSA, para enviar datos confidenciales se cifra con la CLAVE PÚBLICA del destinatario. Solo la clave privada correspondiente puede descifrar. La clave privada nunca se comparte.'},
+  {id:15, cat:'Seguridad Web', diff:'hard', q:'¿Qué vulnerabilidad OWASP permite a un atacante incluir archivos remotos maliciosos en una aplicación web?', opts:['SSRF','RFI (Remote File Inclusion)','XXE','IDOR'], ans:1, fb:'RFI (Remote File Inclusion) ocurre cuando una app web incluye ficheros remotos sin validación. El atacante puede incluir scripts propios y ejecutar código arbitrario en el servidor.'},
+  {id:16, cat:'Forense', diff:'hard', q:'¿Qué herramienta es estándar en análisis forense para crear imágenes bit a bit de discos sin modificar el original?', opts:['Nmap','dd / dcfldd','Wireshark','Metasploit'], ans:1, fb:'La utilidad "dd" (y su variante forense "dcfldd") crea copias exactas bit a bit. La cadena de custodia exige trabajar siempre sobre la imagen, nunca sobre el original.'},
+  {id:17, cat:'DDoS', diff:'hard', q:'¿Qué técnica de DDoS amplifica el tráfico usando servidores DNS abiertos?', opts:['SYN Flood','UDP Flood','DNS Amplification','HTTP Flood'], ans:2, fb:'En DNS Amplification, el atacante envía consultas con IP de origen suplantada (la víctima). Los DNS abiertos responden con datos mucho mayores, amplificando el ataque hasta 70x.'},
+  {id:18, cat:'Malware', diff:'hard', q:'¿Qué técnica permite a un rootkit ocultar procesos maliciosos del sistema operativo a nivel kernel?', opts:['Hooking de syscalls','Ofuscación de strings','Polimorfismo','Esteganografía'], ans:0, fb:'El hooking de syscalls intercepta las llamadas al sistema antes de que lleguen al kernel. El rootkit puede filtrar resultados (como listados de procesos) para ocultar su presencia.'},
+  {id:19, cat:'Criptografía', diff:'hard', q:'¿Qué propiedad garantiza que un mensaje no fue alterado durante su transmisión?', opts:['Confidencialidad','No repudio','Integridad','Disponibilidad'], ans:2, fb:'La Integridad asegura que los datos no fueron modificados. Se implementa con funciones hash (SHA-256) o MACs (HMAC). Si el hash del receptor no coincide, el mensaje fue alterado.'},
+  {id:20, cat:'Seguridad Web', diff:'hard', q:'¿Qué cabecera HTTP implementa HSTS para forzar conexiones seguras?', opts:['X-Content-Type-Options','Strict-Transport-Security','Content-Security-Policy','Referrer-Policy'], ans:1, fb:'HSTS (HTTP Strict Transport Security) se implementa con la cabecera "Strict-Transport-Security". Indica al navegador que siempre use HTTPS, previniendo ataques de downgrade.'},
+  {id:21, cat:'Phishing', diff:'easy', q:'¿Qué término describe el phishing realizado a través de mensajes de texto SMS?', opts:['Vishing','Smishing','Spear Phishing','Pharming'], ans:1, fb:'Smishing (SMS + Phishing) usa mensajes de texto fraudulentos para engañar a víctimas. Suelen hacerse pasar por bancos, servicios de paquetería o alertas de seguridad.'},
+  {id:22, cat:'Redes', diff:'easy', q:'¿Cuál es la principal función de una VPN?', opts:['Aumentar velocidad de internet','Crear un túnel cifrado para comunicaciones','Bloquear anuncios','Asignar IPs estáticas'], ans:1, fb:'Una VPN (Virtual Private Network) crea un túnel cifrado entre el dispositivo y un servidor, protegiendo la privacidad y permitiendo acceso seguro a redes corporativas remotamente.'},
+  {id:23, cat:'Malware', diff:'medium', q:'¿Qué tipo de troyano crea una puerta trasera permitiendo acceso remoto no autorizado?', opts:['Keylogger','RAT (Remote Access Trojan)','Dropper','Banker'], ans:1, fb:'Un RAT (Remote Access Trojan) instala una puerta trasera que da al atacante control total del sistema infectado: webcam, micrófono, archivos, teclado. Usado en espionaje y APTs.'},
+  {id:24, cat:'Criptografía', diff:'medium', q:'¿Cuántos bits tiene la clave en el estándar de cifrado AES-256?', opts:['128','192','256','512'], ans:2, fb:'AES-256 usa claves de 256 bits, lo que da 2^256 posibles claves. Se considera cuánticamente seguro para las próximas décadas y es el estándar recomendado por la NSA.'},
+];
+
+// ══════════════════════════
+//  ESTADO
+// ══════════════════════════
+let state = {
+  user: null,
+  role: null,
+  examQuestions: [],
+  examIdx: 0,
+  examAnswers: [],
+  examTimer: null,
+  examSecondsLeft: 60,
+  examDiff: 'all',
+  catProgress: {},
+  history: [],
+  streak: 0,
+  timerPerQ: [],
+  startTime: null,
+};
+
+const RANKING_SEED = [
+  {name:'Carlos M.', role:'evaluador', score:94},
+  {name:'Sara K.', role:'admin', score:91},
+  {name:'Miguel F.', role:'estudiante', score:88},
+  {name:'Laura P.', role:'estudiante', score:85},
+  {name:'David R.', role:'evaluador', score:82},
+  {name:'Ana L.', role:'estudiante', score:79},
+  {name:'Javier T.', role:'estudiante', score:76},
+  {name:'Elena V.', role:'evaluador', score:73},
+];
+
+// ══════════════════════════
+//  AUTH
+// ══════════════════════════
+function quickLogin(user, role) {
+  document.getElementById('loginUser').value = user;
+  document.getElementById('loginPass').value = '••••••••';
+  document.getElementById('loginRole').value = role;
+}
+function doLogin() {
+  const user = document.getElementById('loginUser').value.trim() || 'usuario@demo.com';
+  const role = document.getElementById('loginRole').value;
+  state.user = user;
+  state.role = role;
+  state.catProgress = {};
+  QUESTIONS.forEach(q => { if(!state.catProgress[q.cat]) state.catProgress[q.cat] = {done:0,correct:0}; });
+  document.getElementById('userBadge').style.display='flex';
+  document.getElementById('userName').textContent = user.split('@')[0];
+  document.getElementById('userRole').textContent = role.toUpperCase();
+  updateDashboard();
+  showScreen('screen-dashboard');
+}
+function logout() {
+  state.user = null;
+  document.getElementById('userBadge').style.display='none';
+  showScreen('screen-login');
+}
+
+// ══════════════════════════
+//  NAVIGATION
+// ══════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='screen-ranking') buildRanking('global', document.querySelector('.nav-tab'));
+  if(id==='screen-history') buildHistory();
+  if(id==='screen-dashboard') updateDashboard();
+}
+
+// ══════════════════════════
+//  DASHBOARD
+// ══════════════════════════
+function updateDashboard() {
+  const name = state.user ? state.user.split('@')[0] : '—';
+  document.getElementById('dashGreet').textContent = `Hola, ${name} 👋`;
+  document.getElementById('adminPanel').style.display = state.role==='admin' ? 'block' : 'none';
+
+  const total = state.history.reduce((s,h)=>s+h.correct,0);
+  const tests = state.history.length;
+  const avg = tests ? Math.round(total/tests*10) : 0;
+  const best = tests ? Math.max(...state.history.map(h=>h.pct)) : null;
+
+  document.getElementById('statScore').textContent = tests ? avg+'% ' : '—';
+  document.getElementById('statTests').textContent = tests;
+  document.getElementById('statBest').textContent = best ? best+'%' : '—';
+  document.getElementById('statStreak').textContent = state.streak;
+
+  // Category cards
+  const catColors = {
+    'Malware':'#ef4444','Phishing':'#f59e0b','Redes':'#00d4ff',
+    'Criptografía':'#a78bfa','Seguridad Web':'#10b981','DDoS':'#f97316','Forense':'#06b6d4'
+  };
+  const counts = {};
+  QUESTIONS.forEach(q => { counts[q.cat] = (counts[q.cat]||0)+1; });
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML = '';
+  Object.keys(counts).forEach(cat => {
+    const cp = state.catProgress[cat] || {done:0,correct:0};
+    const pct = cp.done ? Math.round(cp.correct/cp.done*100) : 0;
+    const color = catColors[cat] || '#00d4ff';
+    grid.innerHTML += `
+      <div class="cat-card" onclick="setupForCat('${cat}')">
+        <div class="cat-name">${cat}</div>
+        <div class="cat-count">${counts[cat]} preguntas · ${cp.done} respondidas</div>
+        <div class="cat-bar"><div class="cat-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="cat-score">${cp.done ? pct+'% correcto' : 'Sin empezar'}</div>
+      </div>`;
+  });
+}
+function setupForCat(cat) {
+  document.getElementById('setupCat').value = cat;
+  showScreen('screen-setup');
+}
+
+// ══════════════════════════
+//  EXAM SETUP
+// ══════════════════════════
+function setDiff(d) {
+  state.examDiff = d;
+  ['easy','medium','hard','all'].forEach(x => {
+    const el = document.getElementById('d'+x.charAt(0).toUpperCase()+x.slice(1));
+    if(el) el.classList.remove('active');
+  });
+  const map = {easy:'dEasy',medium:'dMed',hard:'dHard',all:'dAll'};
+  document.getElementById(map[d]).classList.add('active');
+}
+function startExam() {
+  const cat = document.getElementById('setupCat').value;
+  const count = +document.getElementById('setupCount').value;
+  state.examSecondsLeft = +document.getElementById('setupTime').value;
+
+  let pool = QUESTIONS.filter(q =>
+    (cat==='all' || q.cat===cat) &&
+    (state.examDiff==='all' || q.diff===state.examDiff)
+  );
+  if(pool.length < 2) { alert('No hay suficientes preguntas para estos filtros. Prueba con "Todas las categorías" o "Mixto".'); return; }
+
+  pool = shuffle(pool);
+  state.examQuestions = pool.slice(0, Math.min(count, pool.length));
+  state.examIdx = 0;
+  state.examAnswers = [];
+  state.timerPerQ = [];
+  state.startTime = Date.now();
+
+  showScreen('screen-exam');
+  renderQuestion();
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+// ══════════════════════════
+//  EXAM
+// ══════════════════════════
+function renderQuestion() {
+  const q = state.examQuestions[state.examIdx];
+  const total = state.examQuestions.length;
+  const timeLimit = +document.getElementById('setupTime').value;
+
+  document.getElementById('examQNum').textContent = state.examIdx+1;
+  document.getElementById('examQTotal').textContent = total;
+  document.getElementById('examCat').textContent = q.cat;
+  document.getElementById('qCatTag').textContent = q.cat;
+  const diffEl = document.getElementById('qDiffTag');
+  diffEl.textContent = q.diff==='easy'?'Básico':q.diff==='medium'?'Intermedio':'Avanzado';
+  diffEl.className = 'q-tag tag-diff '+(q.diff==='easy'?'easy':q.diff==='medium'?'medium':'hard');
+  document.getElementById('qText').textContent = q.q;
+
+  const pct = (state.examIdx/total)*100;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressText').textContent = state.examIdx+' / '+total;
+
+  const opts = document.getElementById('optionsList');
+  opts.innerHTML = '';
+  q.opts.forEach((opt,i) => {
+    opts.innerHTML += `
+      <div class="option" id="opt${i}" onclick="selectAnswer(${i})">
+        <div class="opt-letter">${String.fromCharCode(65+i)}</div>
+        <div class="opt-text">${opt}</div>
+      </div>`;
+  });
+
+  document.getElementById('feedbackBox').style.display='none';
+  document.getElementById('btnNext').style.display='none';
+
+  // Timer
+  clearInterval(state.examTimer);
+  if(timeLimit > 0) {
+    let secs = timeLimit;
+    state.timerQStart = Date.now();
+    updateTimerDisplay(secs, timeLimit);
+    state.examTimer = setInterval(() => {
+      secs--;
+      updateTimerDisplay(secs, timeLimit);
+      if(secs <= 0) {
+        clearInterval(state.examTimer);
+        autoTimeout();
+      }
+    }, 1000);
+  } else {
+    document.getElementById('timerEl').textContent = '⏱ ∞';
+    document.getElementById('timerEl').className = 'timer';
+    state.timerQStart = Date.now();
+  }
+}
+
+function updateTimerDisplay(secs, total) {
+  const el = document.getElementById('timerEl');
+  el.textContent = `⏱ ${secs}s`;
+  if(secs <= 10) el.className = 'timer danger';
+  else if(secs <= total*0.4) el.className = 'timer warning';
+  else el.className = 'timer';
+}
+
+function autoTimeout() {
+  state.timerPerQ.push((Date.now()-state.timerQStart)/1000);
+  state.examAnswers.push({q:state.examQuestions[state.examIdx], chosen:-1, correct:false, timeout:true});
+  document.querySelectorAll('.option').forEach(el => el.classList.add('disabled'));
+  showFeedback(-1);
+  document.getElementById('btnNext').style.display='block';
+  // update cat progress
+  const q = state.examQuestions[state.examIdx];
+  if(!state.catProgress[q.cat]) state.catProgress[q.cat]={done:0,correct:0};
+  state.catProgress[q.cat].done++;
+}
+
+function selectAnswer(idx) {
+  const opts = document.querySelectorAll('.option');
+  if(opts[0].classList.contains('disabled')) return;
+  clearInterval(state.examTimer);
+  const elapsed = (Date.now()-state.timerQStart)/1000;
+  state.timerPerQ.push(elapsed);
+
+  const q = state.examQuestions[state.examIdx];
+  const correct = idx === q.ans;
+
+  opts.forEach(el => el.classList.add('disabled'));
+  opts[idx].classList.add(correct ? 'correct' : 'wrong');
+  opts[q.ans].classList.add('correct');
+
+  if(!state.catProgress[q.cat]) state.catProgress[q.cat]={done:0,correct:0};
+  state.catProgress[q.cat].done++;
+  if(correct) {
+    state.catProgress[q.cat].correct++;
+    state.streak++;
+  } else {
+    state.streak = 0;
+  }
+
+  state.examAnswers.push({q, chosen:idx, correct, timeout:false});
+  showFeedback(idx);
+  document.getElementById('btnNext').style.display='block';
+}
+
+function showFeedback(idx) {
+  const q = state.examQuestions[state.examIdx];
+  const correct = idx === q.ans;
+  const fb = document.getElementById('feedbackBox');
+  if(idx === -1) {
+    fb.innerHTML = `<div class="feedback-label wrong">⏰ Tiempo agotado</div><div>La respuesta correcta era: <strong>${q.opts[q.ans]}</strong>. ${q.fb}</div>`;
+    fb.className = 'feedback-box wrong';
+  } else {
+    fb.innerHTML = `<div class="feedback-label ${correct?'correct':'wrong'}">${correct?'✅ ¡Correcto!':'❌ Incorrecto'}</div><div>${q.fb}</div>`;
+    fb.className = `feedback-box ${correct?'correct':'wrong'}`;
+  }
+  fb.style.display='block';
+}
+
+function nextQuestion() {
+  state.examIdx++;
+  if(state.examIdx >= state.examQuestions.length) {
+    finishExam();
+  } else {
+    renderQuestion();
+  }
+}
+
+function finishExam() {
+  clearInterval(state.examTimer);
+  const total = state.examQuestions.length;
+  const correct = state.examAnswers.filter(a=>a.correct).length;
+  const pct = Math.round(correct/total*100);
+  const avgTime = state.timerPerQ.length ? Math.round(state.timerPerQ.reduce((a,b)=>a+b)/state.timerPerQ.length) : 0;
+
+  const histEntry = {date:new Date().toLocaleDateString('es-ES'), correct, total, pct, cat: document.getElementById('setupCat').value, avgTime};
+  state.history.push(histEntry);
+
+  document.getElementById('resPct').textContent = pct+'%';
+  const titles = ['Necesitas practicar más 📚','Buen intento 👍','¡Bien hecho! 🎯','¡Excelente! ⭐','¡Perfecto! 🏆'];
+  const titleIdx = pct<40?0:pct<60?1:pct<75?2:pct<90?3:4;
+  document.getElementById('resTitle').textContent = titles[titleIdx];
+  document.getElementById('resSub').textContent = `${correct} correctas de ${total} preguntas · ${histEntry.date}`;
+  document.getElementById('resCorrect').textContent = correct;
+  document.getElementById('resWrong').textContent = total-correct;
+  document.getElementById('resTime').textContent = avgTime+'s';
+
+  // Fake rank
+  const allScores = [...RANKING_SEED.map(r=>r.score), pct].sort((a,b)=>b-a);
+  const rank = allScores.indexOf(pct)+1;
+  document.getElementById('resRank').textContent = '#'+rank;
+
+  // Review
+  const rl = document.getElementById('reviewList');
+  rl.innerHTML = '';
+  state.examAnswers.forEach(a => {
+    const cls = a.correct ? 'correct' : 'wrong';
+    rl.innerHTML += `
+      <div class="review-item ${cls}">
+        <div class="review-q">${a.q.q}</div>
+        <div class="review-ans">
+          ${a.timeout ? '<span class="review-wrong">⏰ Sin responder</span>' : `<span class="${a.correct?'review-correct':'review-wrong'}">${a.correct?'✅':'❌'} Tu respuesta: ${a.q.opts[a.chosen]}</span>`}
+          ${!a.correct?`<span class="review-correct">✔ Correcta: ${a.q.opts[a.q.ans]}</span>`:''}
+        </div>
+      </div>`;
+  });
+
+  // progress fill 100%
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressText').textContent = total+' / '+total;
+
+  showScreen('screen-results');
+}
+
+// ══════════════════════════
+//  RANKING
+// ══════════════════════════
+function buildRanking(filter, tabEl) {
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if(tabEl) tabEl.classList.add('active');
+
+  const myScore = state.history.length ? Math.max(...state.history.map(h=>h.pct)) : null;
+  let list = [...RANKING_SEED];
+  if(myScore) list.push({name: state.user?state.user.split('@')[0]:'Tú', role: state.role, score: myScore, isMe:true});
+  list.sort((a,b)=>b.score-a.score);
+
+  const rl = document.getElementById('rankList');
+  rl.innerHTML = '';
+  list.forEach((u,i) => {
+    const posClass = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    rl.innerHTML += `
+      <div class="rank-item" style="${u.isMe?'border-color:var(--accent);background:rgba(0,212,255,0.05)':''}">
+        <div class="rank-pos ${posClass}">${medal||'#'+(i+1)}</div>
+        <div>
+          <div class="rank-name">${u.name}${u.isMe?' (tú)':''}</div>
+          <div class="rank-role">${u.role}</div>
+        </div>
+        <div class="rank-score">${u.score}%</div>
+        ${i<3?`<div class="rank-badge">TOP ${i+1}</div>`:''}
+      </div>`;
+  });
+}
+function showRank(cat, tabEl) { buildRanking(cat, tabEl); }
+
+// ══════════════════════════
+//  HISTORY
+// ══════════════════════════
+function buildHistory() {
+  const hl = document.getElementById('historyList');
+  if(!state.history.length) {
+    hl.innerHTML = '<div style="color:var(--text2);text-align:center;padding:32px">No hay exámenes completados aún</div>';
+    return;
+  }
+  hl.innerHTML = '';
+  [...state.history].reverse().forEach((h,i) => {
+    const cls = h.pct>=70?'correct':'wrong';
+    hl.innerHTML += `
+      <div class="review-item ${cls}">
+        <div class="review-q">${h.date} · ${h.cat==='all'?'Mixto':h.cat} · ${h.total} preguntas</div>
+        <div class="review-ans">
+          <span class="${cls==='correct'?'review-correct':'review-wrong'}">${h.correct}/${h.total} correctas · ${h.pct}% · ⏱ ${h.avgTime}s media</span>
+        </div>
+      </div>`;
+  });
+}
+
+// ══════════════════════════
+//  INIT
+// ══════════════════════════
+setDiff('all');
+</script>
+</body>
+</html>
